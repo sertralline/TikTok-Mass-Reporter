@@ -1,157 +1,93 @@
-import tls_client, httpx, requests
-from datetime import datetime
-import ctypes, json, os, time, random, re, sys
-import concurrent.futures, fade, urllib
+import os
+import fade
+import concurrent.futures
+import sys
+from core.reporter import TikTokReporter
+from core.networking import NetNode
+from core.utils import log, Theme, set_title
 
-red = '\x1b[31m(-)\x1b[0m'
-blue = '\x1b[34m(+)\x1b[0m'
-green = '\x1b[32m(+)\x1b[0m'
-yellow = '\x1b[33m(!)\x1b[0m'
+def main():
+    os.system('cls' if os.name == 'nt' else 'clear')
+    set_title("TikTok Mass Reporter | Ready")
+    
+    logo = """
+    ████████╗██╗██╗  ██╗████████╗ ██████╗ ██╗  ██╗    ███╗   ███╗ █████╗ ███████╗███████╗
+    ╚══██╔══╝██║██║ ██╔╝╚══██╔══╝██╔═══██╗██║ ██╔╝    ████╗ ████║██╔══██╗██╔════╝██╔════╝
+       ██║   ██║█████╔╝    ██║   ██║   ██║█████╔╝     ██╔████╔██║███████║███████╗███████╗
+       ██║   ██║██╔═██╗    ██║   ██║   ██║██╔═██╗     ██║╚██╔╝██║██╔══██║╚════██║╚════██║
+       ██║   ██║██║  ██╗   ██║   ╚██████╔╝██║  ██╗    ██║ ╚═╝ ██║██║  ██║███████║███████║
+       ╚═╝   ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝    ╚═╝     ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝
 
-ctypes.windll.kernel32.SetConsoleTitleW("TikTok Mass Reporter | Made With <3 By Joy")
+    ██████╗ ███████╗██████╗  ██████╗ ██████╗ ████████╗███████╗██████╗ 
+    ██╔══██╗██╔════╝██╔══██╗██╔═══██╗██╔══██╗╚══██╔══╝██╔════╝██╔══██╗
+    ██████╔╝█████╗  ██████╔╝██║   ██║██████╔╝   ██║   █████╗  ██████╔╝
+    ██╔══██╗██╔══╝  ██╔═══╝ ██║   ██║██╔══██╗   ██║   ██╔══╝  ██╔══██╗
+    ██║  ██║███████╗██║     ╚██████╔╝██║  ██║   ██║   ███████╗██║  ██║
+    ╚═╝  ╚═╝╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
+    
+                          PREMIUM ACCESS | BY JOY & SERTRALLINE
+    """
+    print(fade.purpleblue(logo))
+    
+    config = NetNode.load_config()
+    
+    fallback_proxy_path = os.path.join('config', 'proxies.txt')
+    if not config.get('proxies') and not os.path.exists(fallback_proxy_path):
+        NetNode.fetch_free_proxies()
 
-banner = fade.fire("""
-  _____ _ _    _____     _    
- |_   _(_) | _|_   _|__ | | __
-   | | | | |/ / | |/ _ \'| |/ /
-   | | | |   <  | | (_) |   < 
-   |_| |_|_|\'_\' |_|\'___/|_|\'_\'
-                 MASS REPORT TOOL""")
-
-with open('config.json') as f:
-    config = json.load(f)
-
-class counter:
-    success = 0
-    failed = 0
-
-class utils:
-    @staticmethod
-    def update_console_title():
-        ctypes.windll.kernel32.SetConsoleTitleW(f"TikTok Mass Reporter | Sucess : {counter.success} | Failed : {counter.failed}")
-
-    @staticmethod
-    def get_proxies():
-        with open('proxies.txt', 'w') as f:
-            pass
-
-        free_api = 'https://api.proxyscrape.com/v3/free-proxy-list/get?request=displayproxies'
-        response = requests.get(free_api)
-        
-        if response.status_code == 200:
-            with open('proxies.txt', 'a') as f:
-                proxies = response.text.strip().split('\n')
-                for proxy in proxies:
-                    f.write(proxy.strip() + '\n')
-        else:
-            print(f"{utils.get_timestamp()} {red} Failed To Fetch Proxies!")
-
-    @staticmethod
-    def clear_console():
-        if os.name == 'nt':
-            os.system('cls')
-        else:
-            os.system('clear')
-
-    @staticmethod
-    def get_timestamp():
-        time_idk = datetime.now().strftime('%H:%M:%S')
-        timestamp = f'[\x1b[90m{time_idk}\x1b[0m]'
-        return timestamp
-
-def report(url, input_report_type):
-    session = tls_client.Session(client_identifier="chrome112", random_tls_extension_order=True)
-
-    if 'proxy' in config and config['proxy']:
-        proxy = config['proxy']
-        if "@" in proxy:
-            user_pass, ip_port = proxy.split("@")
-            user, password = user_pass.split(":")
-            ip, port = ip_port.split(":")
-            proxy_string = f"http://{user}:{password}@{ip}:{port}"
-        else:
-            ip, port = proxy.split(":")
-            proxy_string = f"http://{ip}:{port}"
-        
-        session.proxies = {"http": proxy_string, "https": proxy_string}
-
-    else:
-        proxy = random.choice(open("proxies.txt", "r").readlines()).strip()
-        ip, port = proxy.split(":")
-        proxy_string = f"http://{ip}:{port}"
-        session.proxies = {"http": proxy_string, "https": proxy_string}
-
+    print(f" {Theme.GRAY}{'─' * 85}{Theme.RESET}")
+    
     try:
-        reason_format = re.search(r'reason=(\d+)', url)
-        nickname_format = re.search(r'nickname=([^&]+)', url)
-        if nickname_format:
-            username_x = nickname_format.group(1)
-            username = urllib.parse.unquote(username_x)
-        if reason_format:
-            reason_number = reason_format.group(1)
-            report_url = url.replace(f"reason={reason_number}", f"reason={input_report_type}")
-            report = session.get(report_url)
-            if "Thanks for your feedback" in report.text:
-                print(f"{utils.get_timestamp()} {green} Successfully Reported User : {username}")
-                counter.success += 1
-                utils.update_console_title()
-            elif report.status_code == 200:
-                print(f"{utils.get_timestamp()} {green} Successfully Reported User : {username}")
-                counter.success += 1
-                utils.update_console_title()
+        threads = int(input(f" {Theme.INFO} {Theme.CYAN}Engine Threads{Theme.RESET}: "))
+        url = input(f" {Theme.INFO} {Theme.CYAN}Target Payload URL{Theme.RESET}: ")
+        
+        print(f"\n {Theme.PURPLE}REPORT MODES:{Theme.RESET}")
+        print(f" [1] {Theme.WHITE}Single Mode (Select one specific reason){Theme.RESET}")
+        print(f" [2] {Theme.WHITE}Mass Cycle  (Rotate all 15 reasons){Theme.RESET}")
+        mode = input(f"\n {Theme.INFO} {Theme.CYAN}Select Mode [1/2]{Theme.RESET}: ")
+
+        reporter = TikTokReporter(config)
+        selected_codes = []
+
+        if mode == '1':
+            print(f"\n {Theme.GRAY}Available Reasons:{Theme.RESET}")
+            simple_menu = {
+                1: (90013, "Violence"), 2: (90014, "Sexual Abuse"), 3: (90016, "Animal Abuse"),
+                4: (90017, "Criminal Activities"), 5: (9020, "Hate Speech"), 6: (9007, "Bullying"),
+                7: (90061, "Self-Harm"), 8: (90064, "Dangerous Content"), 9: (90084, "Sexual Content"),
+                10: (90085, "Pornography"), 11: (90037, "Drugs"), 12: (90038, "Weapons"),
+                13: (9018, "Personal Info"), 14: (90015, "Human Exploitation"), 15: (91015, "Under Age")
+            }
+
+            for num, data in simple_menu.items():
+                print(f" {Theme.CYAN}[{num:2}]{Theme.RESET} {data[1]}")
+            
+            choice = int(input(f"\n {Theme.INFO} {Theme.CYAN}Select Reason Number (1-15){Theme.RESET}: "))
+            
+            if choice in simple_menu:
+                selected_codes = [simple_menu[choice][0]]
             else:
-                print(f"{utils.get_timestamp()} {red} Unable To Report User : {username}")
-                counter.failed += 1
-                utils.update_console_title()
+                log(Theme.ERROR, "Invalid choice. Defaulting to Mass Cycle.")
+                selected_codes = list(reporter.report_map.keys())
         else:
-            pass
-    except Exception as e:
-        pass
+            selected_codes = list(reporter.report_map.keys())
+
+    except ValueError:
+        log(Theme.ERROR, "Invalid input. Operation cancelled.")
+        return
+
+    print(f" {Theme.GRAY}{'─' * 85}{Theme.RESET}\n")
+    
+    log(Theme.SUCCESS, f"{Theme.CYAN}SERT-ENGINE DEPLOYED{Theme.RESET} | {Theme.BRIGHT_GREEN}STRIKING TARGET{Theme.RESET} | {Theme.GOLD}THREADS: {threads}{Theme.RESET}")
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as executor:
+        try:
+            while True:
+                for code in selected_codes:
+                    executor.submit(reporter.execute, url, code)
+        except KeyboardInterrupt:
+            print(f"\n\n {Theme.GOLD}[!] Shutdown ... Cleaning up resources...{Theme.RESET}")
+            os._exit(0)
 
 if __name__ == "__main__":
-    utils.clear_console(), print(banner)
-    try:
-        thread_count = int(input(f"{utils.get_timestamp()} {blue} Enter The Number Of Threads : "))
-        print("")
-    except ValueError:
-        print(f"{utils.get_timestamp()} {red} Invalid Input, Please Enter A Valid Number Of Threads."), sys.exit()
-    
-    url = input(f"{utils.get_timestamp()} {blue} Enter The Report Link Of Target User : ")
-    utils.clear_console(), print(banner)
-    report_types = {
-        1: (90013, "Violence"),
-        2: (90014, "Sexual Abuse"),
-        3: (90016, "Animal Abuse"),
-        4: (90017, "Criminal Activities"),
-        5: (9020, "Hate"),
-        6: (9007, "Bullying"),
-        7: (90061, "Suicide Or Self-Harm"),
-        8: (90064, "Dangerous Content"),
-        9: (90084, "Sexual Content"),
-        10: (90085, "Porn"),
-        11: (90037, "Drugs"),
-        12: (90038, "Firearms Or Weapons"),
-        13: (9018, "Sharing Personal Info"),
-        14: (90015, "Human Exploitation"),
-        15: (91015, "Under Age")
-    }
-
-    report_type = None
-    for key, (code, option_name) in report_types.items():
-        print(f"{key}. {option_name}")
-    selected_serial = input(f"\n{utils.get_timestamp()} {blue} Enter The Number Of The Report Type : ")
-
-    try:
-        selected_serial = int(selected_serial)
-        if selected_serial in report_types:
-            report_type = report_types[selected_serial][0]
-        else:
-            print(f"{utils.get_timestamp()} {red} Invalid Input, Please Enter A Valid Report Type."), sys.exit()
-    except ValueError:
-        print(f"{utils.get_timestamp()} {red} Invalid Input, Please Enter A Valid Report Type."), sys.exit()
-    
-    utils.clear_console(), print(banner), utils.get_proxies()
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=thread_count) as executor:
-        while True:
-            executor.submit(report, url, report_type)
+    main()

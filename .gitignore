@@ -1,0 +1,29 @@
+# --- Python Environment ---
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.venv
+env/
+venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- Pipenv ---
+# We keep Pipfile and Pipfile.lock, but ignore the virtualenv storage
+.venv/
+.local/share/virtualenvs/
+
+# --- Project Specifics ---
+# Ignore proxy lists to prevent leaking private ProxyEmpire credentials
+proxies.txt
+config/config.json
+
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
+
+# --- Logs ---
+*.log
